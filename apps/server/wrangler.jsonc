@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "analytics",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fa13430e-4c1a-443f-8367-a4cad6c44ba7",
       "migrations_dir": "migrations",
     },
   ],
@@ -27,8 +27,8 @@
   ],
   "triggers": { "crons": ["15 0 * * *"] },
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "tervay.cloudflareaccess.com",
+    "ACCESS_AUD": "f9d11ec41eb5029f648cd967d3708553c3583195e2b2a1868c7e85de751f24fa",
   },
   "observability": { "enabled": true },
 }

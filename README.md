@@ -58,4 +58,4 @@ In `vite dev` mode, auth is bypassed. Production builds compile that check out.
 3. `pnpm -F server exec wrangler d1 migrations apply analytics --remote`
 4. Zero Trust → Access → Applications → add a self-hosted app for `a.reca.lc` with an Allow policy for your email. Then add a second app for `a.reca.lc/api/e` with a **Bypass** policy for Everyone.
 5. Copy the team domain (`<team>.cloudflareaccess.com`) and the first app's Application Audience (AUD) tag into `vars` in `wrangler.jsonc`.
-6. `pnpm -F server deploy`. This also attaches the `a.reca.lc` custom domain.
+6. `pnpm -F server run deploy`. This also attaches the `a.reca.lc` custom domain.
