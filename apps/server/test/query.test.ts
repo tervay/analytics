@@ -233,6 +233,16 @@ describe('metrics', () => {
     );
     expect(rows.map((r) => r.value)).toEqual(['/belt']);
   });
+
+  it('applies session filters', async () => {
+    const rows = await metrics(
+      env.DB,
+      scope([{ dim: 'entry', op: 'eq', value: '/belt' }]),
+      'path',
+      10,
+    );
+    expect(rows.map((r) => r.value)).toEqual(['/belt']);
+  });
 });
 
 describe('series', () => {

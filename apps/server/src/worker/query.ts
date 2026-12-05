@@ -98,6 +98,7 @@ const COLUMNS: Record<Exclude<Dim, 'prop'>, string> = {
 };
 
 const SESSION_DIMS = new Set<Dim>(['event', 'prop']);
+const JOINED_DIMS = new Set<Dim>(['entry', 'exit', 'channel']);
 
 const source = (dim: Dim, table: string) =>
   dim === 'prop'
@@ -126,27 +127,37 @@ const predicate = ({ dim, op, value }: Filter, bind: Bind) => {
   return negate ? `NOT COALESCE(${positive}, 0)` : positive;
 };
 
-const scoped = ({ site, from, to, filters }: Scope, bind: Bind) => `
+const scoped = (
+  { site, from, to, filters }: Scope,
+  bind: Bind,
+  join: boolean,
+) => `
 WITH e AS (
   SELECT * FROM events
   WHERE site = ${bind(site)} AND ts >= ${bind(from)} AND ts < ${bind(to)}
 ),
 x AS (
-  SELECT e.*, s.pageviews = 1 AS bounce, s.entry, s.exit, s.entry_referrer, s.entry_medium
-  FROM e LEFT JOIN sessions s USING (session)
+  ${
+    join
+      ? `SELECT e.*, s.pageviews = 1 AS bounce, s.entry, s.exit, s.entry_referrer, s.entry_medium
+  FROM e LEFT JOIN sessions s USING (session)`
+      : 'SELECT * FROM e'
+  }
 ),
 y AS (
   SELECT * FROM x
   WHERE ${filters.map((f) => predicate(f, bind)).join(' AND ') || '1'}
 )`;
 
-const METRICS = `
+const COUNTS = `
   COUNT(DISTINCT visitor) AS visitors,
   COALESCE(SUM(kind = 'pageview'), 0) AS pageviews,
+  COALESCE(SUM(kind = 'event'), 0) AS events`;
+
+const METRICS = `${COUNTS},
   COUNT(DISTINCT session) AS sessions,
   COUNT(DISTINCT CASE WHEN bounce THEN session END) AS bounces,
-  COALESCE(SUM(engaged_ms), 0) AS engagedMs,
-  COALESCE(SUM(kind = 'event'), 0) AS events`;
+  COALESCE(SUM(engaged_ms), 0) AS engagedMs`;
 
 const statement = (db: D1Database, build: (bind: Bind) => string) => {
   const params: unknown[] = [];
@@ -161,7 +172,10 @@ export const previousScope = (scope: Scope): Scope => ({
 });
 
 const totals = (db: D1Database, scope: Scope) =>
-  statement(db, (bind) => `${scoped(scope, bind)} SELECT ${METRICS} FROM y`);
+  statement(
+    db,
+    (bind) => `${scoped(scope, bind, true)} SELECT ${METRICS} FROM y`,
+  );
 
 export async function summary(db: D1Database, scope: Scope): Promise<Summary> {
   const [current, previous] = await db.batch<Metrics>([
@@ -213,7 +227,7 @@ const EMPTY: Metrics = {
 const bucketed = (db: D1Database, scope: Scope, tz: number, unit: Unit) =>
   statement(
     db,
-    (bind) => `${scoped(scope, bind)}
+    (bind) => `${scoped(scope, bind, true)}
     SELECT strftime('${FORMATS[unit]}', (ts + ${bind(tz * 60_000)}) / 1000, 'unixepoch') AS t, ${METRICS}
     FROM y GROUP BY 1`,
   );
@@ -249,10 +263,13 @@ export async function metrics(
 ): Promise<MetricRow[]> {
   const { expr, from } = source(dim, 'y');
   const order = SESSION_DIMS.has(dim) ? 'events' : 'visitors';
+  const join = [dim, ...scope.filters.map((f) => f.dim)].some((d) =>
+    JOINED_DIMS.has(d),
+  );
   const { results } = await statement(
     db,
-    (bind) => `${scoped(scope, bind)}
-    SELECT ${expr} AS value, ${METRICS}
+    (bind) => `${scoped(scope, bind, join)}
+    SELECT ${expr} AS value, ${COUNTS}
     FROM ${from}
     WHERE ${expr} IS NOT NULL${search ? ` AND ${like(expr, search, bind)}` : ''}
     GROUP BY 1

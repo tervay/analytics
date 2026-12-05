@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:test';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -46,6 +47,23 @@ describe('dashboard auth', () => {
     const res = await stats(await sign('test-aud'));
     expect(res.status).toBe(200);
     expect(await res.json()).toHaveProperty('current.visitors', 0);
+  });
+
+  it('caches stats responses', async () => {
+    const token = await sign('test-aud');
+    const path = `summary?site=recalc&from=${DAY}&to=${2 * DAY}`;
+    const first = await stats(token, path);
+    expect(first.headers.get('Cache-Control')).toBe('max-age=86400');
+    await env.DB.prepare(
+      `INSERT INTO events (id, site, ts, kind, visitor, session, path)
+      VALUES ('cached', 'recalc', ?, 'pageview', 'v', 's', '/')`,
+    )
+      .bind(DAY + 1)
+      .run();
+    expect(await (await stats(token, path)).json()).toHaveProperty(
+      'current.visitors',
+      0,
+    );
   });
 
   it.each([

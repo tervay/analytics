@@ -54,7 +54,12 @@ export type Point = { t: string } & Metrics;
 
 export type Series = { current: Point[]; previous: Point[] };
 
-export type MetricRow = { value: string } & Metrics;
+export type MetricRow = {
+  value: string;
+  visitors: number;
+  pageviews: number;
+  events: number;
+};
 
 export type Activity = {
   ts: number;
