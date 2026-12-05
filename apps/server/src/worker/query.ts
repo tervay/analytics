@@ -131,24 +131,9 @@ WITH e AS (
   SELECT * FROM events
   WHERE site = ${bind(site)} AND ts >= ${bind(from)} AND ts < ${bind(to)}
 ),
-pv AS (
-  SELECT session, path, referrer_domain, utm_medium,
-    ROW_NUMBER() OVER (PARTITION BY session ORDER BY ts) AS rf,
-    ROW_NUMBER() OVER (PARTITION BY session ORDER BY ts DESC) AS rl
-  FROM e WHERE kind = 'pageview'
-),
-s AS (
-  SELECT session,
-    COUNT(*) = 1 AS bounce,
-    MAX(CASE WHEN rf = 1 THEN path END) AS entry,
-    MAX(CASE WHEN rl = 1 THEN path END) AS exit,
-    MAX(CASE WHEN rf = 1 THEN referrer_domain END) AS entry_referrer,
-    MAX(CASE WHEN rf = 1 THEN LOWER(utm_medium) END) AS entry_medium
-  FROM pv GROUP BY session
-),
 x AS (
-  SELECT e.*, s.bounce, s.entry, s.exit, s.entry_referrer, s.entry_medium
-  FROM e LEFT JOIN s USING (session)
+  SELECT e.*, s.pageviews = 1 AS bounce, s.entry, s.exit, s.entry_referrer, s.entry_medium
+  FROM e LEFT JOIN sessions s USING (session)
 ),
 y AS (
   SELECT * FROM x

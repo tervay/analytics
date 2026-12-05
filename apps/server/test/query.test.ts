@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Filter, Scope } from '../src/shared/types';
+import { recordSession } from '../src/worker/ingest';
 import {
   buckets,
   metrics,
@@ -28,7 +29,7 @@ type Seed = {
 
 const seed = (rows: Seed[]) =>
   env.DB.batch(
-    rows.map((r) =>
+    rows.flatMap((r) => [
       env.DB.prepare(
         `INSERT INTO events (id, site, ts, kind, name, props, visitor, session, path, referrer_domain, country, browser, engaged_ms)
         VALUES (?, 'recalc', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Chrome', ?)`,
@@ -45,7 +46,16 @@ const seed = (rows: Seed[]) =>
         r.country === undefined ? 'US' : r.country,
         r.engaged ?? 0,
       ),
-    ),
+      ...(r.kind === 'event'
+        ? []
+        : [
+            recordSession(env.DB, {
+              session: r.session,
+              path: r.path,
+              referrer_domain: r.referrer ?? null,
+            }),
+          ]),
+    ]),
   );
 
 const scope = (filters: Filter[] = []): Scope => ({

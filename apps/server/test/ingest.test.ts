@@ -71,6 +71,26 @@ describe('ingest', () => {
     expect(rc?.visitor).not.toBe(ra?.visitor);
   });
 
+  it('tracks session entry, exit and pageviews once per pageview', async () => {
+    const a = pageview({ utm: { medium: 'Email' } });
+    const b = pageview({ path: '/flywheel', referrer: '' });
+    await send(a, { ip: '198.51.100.3' });
+    await send(b, { ip: '198.51.100.3' });
+    await send(a, { ip: '198.51.100.3' });
+    const stored = await env.DB.prepare(
+      'SELECT s.* FROM sessions s JOIN events e USING (session) WHERE e.id = ?',
+    )
+      .bind(a.id)
+      .first();
+    expect(stored).toMatchObject({
+      pageviews: 2,
+      entry: '/belt',
+      exit: '/flywheel',
+      entry_referrer: 'google.com',
+      entry_medium: 'email',
+    });
+  });
+
   it('applies engagement additively', async () => {
     const pv = pageview();
     await send(pv);

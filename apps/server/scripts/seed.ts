@@ -104,6 +104,7 @@ const columns = [
   'engaged_ms',
 ];
 const rows: string[] = [];
+const sessions: string[] = [];
 const now = Date.now();
 const visitors = Array.from({ length: 900 }, () => ({
   id: randomUUID().slice(0, 16),
@@ -119,8 +120,10 @@ const visit = (start: number) => {
   const campaign = referrer ? null : pick(campaigns);
   let ts = start;
   const views = 1 + Math.floor(Math.random() * 4);
+  const paths: string[] = [];
   for (let p = 0; p < views && ts <= now; p++) {
     const [path, title] = pick(pages);
+    paths.push(path);
     const base = {
       site: 'recalc',
       visitor: visitor.id,
@@ -177,6 +180,20 @@ const visit = (start: number) => {
     }
     ts += 30_000 + Math.floor(Math.random() * 120_000);
   }
+  if (paths.length) {
+    sessions.push(
+      [
+        session,
+        paths.length,
+        paths[0]!,
+        paths.at(-1)!,
+        referrer,
+        campaign?.[1] ?? null,
+      ]
+        .map(sql)
+        .join(', '),
+    );
+  }
 };
 
 const row = (values: Record<string, string | number | null>) =>
@@ -196,5 +213,10 @@ for (let v = 0; v < 40; v++)
 for (let i = 0; i < rows.length; i += 200) {
   console.log(
     `INSERT INTO events (${columns.join(', ')}) VALUES\n(${rows.slice(i, i + 200).join('),\n(')});`,
+  );
+}
+for (let i = 0; i < sessions.length; i += 200) {
+  console.log(
+    `INSERT INTO sessions VALUES\n(${sessions.slice(i, i + 200).join('),\n(')});`,
   );
 }

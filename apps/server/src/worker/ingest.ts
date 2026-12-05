@@ -77,6 +77,28 @@ const insert = (db: D1Database, row: Record<string, unknown>) => {
     .run();
 };
 
+export const recordSession = (
+  db: D1Database,
+  pageview: {
+    session: string;
+    path: string;
+    referrer_domain: string | null;
+    utm_medium?: string | null;
+  },
+) =>
+  db
+    .prepare(
+      `INSERT INTO sessions (session, pageviews, entry, exit, entry_referrer, entry_medium)
+      VALUES (?1, 1, ?2, ?2, ?3, LOWER(?4))
+      ON CONFLICT (session) DO UPDATE SET pageviews = pageviews + 1, exit = excluded.exit`,
+    )
+    .bind(
+      pageview.session,
+      pageview.path,
+      pageview.referrer_domain,
+      pageview.utm_medium ?? null,
+    );
+
 export async function ingest(request: Request, env: Env): Promise<Response> {
   if (Number(request.headers.get('Content-Length')) > MAX_BODY) {
     return status(413);
@@ -142,7 +164,7 @@ export async function ingest(request: Request, env: Env): Promise<Response> {
     return status(204);
   }
 
-  await insert(env.DB, {
+  const row = {
     ...context,
     id: payload.id,
     hostname: payload.hostname,
@@ -159,6 +181,8 @@ export async function ingest(request: Request, env: Env): Promise<Response> {
     color_scheme: payload.colorScheme,
     connection: payload.connection,
     touch: payload.touch ? 1 : 0,
-  });
+  };
+  const { meta } = await insert(env.DB, row);
+  if (meta.changes) await recordSession(env.DB, row).run();
   return status(204);
 }
