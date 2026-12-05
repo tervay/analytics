@@ -95,13 +95,13 @@ export async function ingest(request: Request, env: Env): Promise<Response> {
   const ua = request.headers.get('User-Agent') ?? '';
   if (!ua || isbot(ua)) return status(204);
 
+  const ip = request.headers.get('CF-Connecting-IP') ?? '';
+  const { success } = await env.LIMITER.limit({ key: ip });
+  if (!success) return status(429);
+
   const now = Date.now();
   const salt = await dailySalt(env.DB, utcDay(now));
-  const ip = request.headers.get('CF-Connecting-IP') ?? '';
   const visitor = await visitorHash(salt, payload.site, ip, ua);
-
-  const { success } = await env.LIMITER.limit({ key: visitor });
-  if (!success) return status(429);
 
   if (payload.kind === 'engage') {
     await engage(env.DB, payload, now);

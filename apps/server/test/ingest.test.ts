@@ -150,4 +150,13 @@ describe('ingest', () => {
     }
     expect(statuses).toContain(429);
   });
+
+  it('rate limits an IP that rotates user agents', async () => {
+    const statuses = [];
+    for (let i = 0; i < 65; i++) {
+      const ua = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/${100 + i}.0.0.0 Safari/537.36`;
+      statuses.push((await send(pageview(), { ip: '192.0.2.77', ua })).status);
+    }
+    expect(statuses).toContain(429);
+  });
 });
