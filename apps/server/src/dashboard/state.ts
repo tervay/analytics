@@ -133,9 +133,21 @@ const CUSTOM = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
 
 export const customRange = (start: string, end: string) => `${start}..${end}`;
 
+const HOURLY_REFRESH_MS = 31 * DAY_MS;
+
 export function resolveRange(range: string, now: number) {
+  const exact = exactRange(range, now);
+  return exact.to === minuteEnd(now) &&
+    exact.to - exact.from > HOURLY_REFRESH_MS
+    ? { ...exact, to: new Date(now).setMinutes(60, 0, 0) }
+    : exact;
+}
+
+const minuteEnd = (now: number) => Math.ceil(now / 60_000) * 60_000;
+
+function exactRange(range: string, now: number) {
   const today = startOfDay(now);
-  const end = Math.ceil(now / 60_000) * 60_000;
+  const end = minuteEnd(now);
   const since = (from: Date) => ({ from: +from, to: end });
   const custom = CUSTOM.exec(range);
   if (custom?.[1] && custom[2]) {
