@@ -92,6 +92,26 @@ describe('pageviews', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(sent().filter((p) => p.kind === 'pageview')).toHaveLength(3);
   });
+
+  it('sends the title with each pageview and corrects it on engagement', () => {
+    document.title = 'Start';
+    vi.useFakeTimers();
+    start();
+    vi.advanceTimersByTime(1000);
+    history.pushState(null, '', '/next');
+    document.title = 'Next';
+    vi.advanceTimersByTime(1000);
+    setVisibility('hidden');
+    vi.useRealTimers();
+    expect(
+      sent().map((p) => [p.kind, 'title' in p ? p.title : undefined]),
+    ).toEqual([
+      ['pageview', 'Start'],
+      ['engage', 'Start'],
+      ['pageview', 'Start'],
+      ['engage', 'Next'],
+    ]);
+  });
 });
 
 describe('engagement', () => {

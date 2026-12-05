@@ -8,6 +8,7 @@ export type PageviewPayload = {
     id: string;
     hostname: string;
     path: string;
+    title?: string;
     referrer: string;
     utm: Utm;
     screen: string;
@@ -23,6 +24,7 @@ export type EngagePayload = {
     id: string;
     engagedMs: number;
     scroll: number;
+    title?: string;
     vitals?: Vitals;
 };
 export type EventPayload = {

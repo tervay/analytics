@@ -4,7 +4,13 @@ import { isbot } from 'isbot';
 import { SITES } from '../shared/sites';
 import { payloadSchema } from './schema';
 import { parseUserAgent } from './ua';
-import { DAY_MS, dailySalt, sessionFor, utcDay, visitorHash } from './visitor';
+import {
+  DAY_MS,
+  monthlySalt,
+  sessionFor,
+  utcMonth,
+  visitorHash,
+} from './visitor';
 
 const MAX_BODY = 4096;
 
@@ -42,8 +48,9 @@ const engage = (db: D1Database, payload: EngagePayload, now: number) =>
         inp = COALESCE(?4, inp),
         cls = COALESCE(?5, cls),
         fcp = COALESCE(?6, fcp),
-        ttfb = COALESCE(?7, ttfb)
-      WHERE id = ?8 AND site = ?9 AND kind = 'pageview' AND ts > ?10`,
+        ttfb = COALESCE(?7, ttfb),
+        title = COALESCE(?8, title)
+      WHERE id = ?9 AND site = ?10 AND kind = 'pageview' AND ts > ?11`,
     )
     .bind(
       payload.engagedMs,
@@ -53,6 +60,7 @@ const engage = (db: D1Database, payload: EngagePayload, now: number) =>
       payload.vitals?.cls ?? null,
       payload.vitals?.fcp ?? null,
       payload.vitals?.ttfb ?? null,
+      payload.title ?? null,
       payload.id,
       payload.site,
       now - DAY_MS,
@@ -100,7 +108,7 @@ export async function ingest(request: Request, env: Env): Promise<Response> {
   if (!success) return status(429);
 
   const now = Date.now();
-  const salt = await dailySalt(env.DB, utcDay(now));
+  const salt = await monthlySalt(env.DB, utcMonth(now));
   const visitor = await visitorHash(salt, payload.site, ip, ua);
 
   if (payload.kind === 'engage') {
@@ -138,6 +146,7 @@ export async function ingest(request: Request, env: Env): Promise<Response> {
     ...context,
     id: payload.id,
     hostname: payload.hostname,
+    title: payload.title,
     ...parseReferrer(payload.referrer),
     utm_source: payload.utm.source,
     utm_medium: payload.utm.medium,

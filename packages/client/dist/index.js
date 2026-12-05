@@ -1,5 +1,6 @@
 import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
 const UTM_KEYS = ['source', 'medium', 'campaign', 'term', 'content'];
+const pageTitle = () => document.title.slice(0, 500);
 const externalReferrer = () => {
     try {
         const url = new URL(document.referrer);
@@ -58,6 +59,7 @@ export function createAnalytics({ site, endpoint, enabled = true, }) {
                 id: page.id,
                 engagedMs,
                 scroll: page.scroll,
+                title: pageTitle(),
                 ...(withVitals && { vitals }),
             });
             if (withVitals)
@@ -92,6 +94,7 @@ export function createAnalytics({ site, endpoint, enabled = true, }) {
             id: page.id,
             hostname,
             path: pathname,
+            title: pageTitle(),
             referrer,
             utm,
             screen: `${screen.width}x${screen.height}`,

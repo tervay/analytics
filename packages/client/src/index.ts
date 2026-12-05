@@ -15,6 +15,7 @@ export type PageviewPayload = {
   id: string;
   hostname: string;
   path: string;
+  title?: string;
   referrer: string;
   utm: Utm;
   screen: string;
@@ -31,6 +32,7 @@ export type EngagePayload = {
   id: string;
   engagedMs: number;
   scroll: number;
+  title?: string;
   vitals?: Vitals;
 };
 
@@ -62,6 +64,8 @@ export type Analytics<E extends EventMap> = {
 };
 
 const UTM_KEYS = ['source', 'medium', 'campaign', 'term', 'content'] as const;
+
+const pageTitle = () => document.title.slice(0, 500);
 
 const externalReferrer = (): string => {
   try {
@@ -131,6 +135,7 @@ export function createAnalytics<E extends EventMap>({
         id: page.id,
         engagedMs,
         scroll: page.scroll,
+        title: pageTitle(),
         ...(withVitals && { vitals }),
       });
       if (withVitals) vitals = {};
@@ -166,6 +171,7 @@ export function createAnalytics<E extends EventMap>({
       id: page.id,
       hostname,
       path: pathname,
+      title: pageTitle(),
       referrer,
       utm,
       screen: `${screen.width}x${screen.height}`,

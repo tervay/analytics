@@ -1,95 +1,153 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/inter';
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
-@custom-variant data-open (&[data-open]);
-@custom-variant data-closed (&[data-closed]);
-@custom-variant data-disabled (&[data-disabled]);
-@custom-variant data-placeholder (&[data-placeholder]);
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
-  --background: #fcfcfc;
-  --foreground: #1d2226;
-  --card: #fafafa;
-  --card-foreground: #1d2226;
-  --popover: #fcfcfc;
-  --popover-foreground: #1d2226;
-  --primary: #006eb6;
-  --primary-foreground: #fcfcfc;
-  --secondary: #ebeff1;
-  --secondary-foreground: #243037;
-  --muted: #f0f2f4;
-  --muted-foreground: #3d4347;
-  --accent: #ebeff1;
-  --accent-foreground: #243037;
-  --destructive: #b9463f;
-  --border: #d6d8d9;
-  --input: #e3e5e6;
-  --ring: #136b94;
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
-  --radius: 0.75rem;
+  --bg: #f7f7f8;
+  --side: #fbfbfc;
+  --card: #ffffff;
+  --line: rgb(15 17 20 / 0.09);
+  --fg: #0f1114;
+  --muted: #5b6169;
+  --accent: #006fff;
+  --accent-text: #0060df;
+  --accent-soft: rgb(0 111 255 / 0.1);
+  --hover: rgb(15 17 20 / 0.04);
+  --press: rgb(15 17 20 / 0.06);
+  --up: #0b7a44;
+  --up-soft: rgb(16 163 90 / 0.11);
+  --down: #b8322a;
+  --down-soft: rgb(220 60 50 / 0.1);
+  --map: #e7e9ec;
+  --live: #12a150;
+  --live-soft: rgb(18 161 80 / 0.1);
+  --scrim: rgb(15 17 20 / 0.28);
+  --shadow: 0 1px 2px rgb(15 17 20 / 0.05);
+  --pop: 0 16px 40px -12px rgb(15 17 20 / 0.22), 0 0 0 1px rgb(15 17 20 / 0.08);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: #050607;
-    --foreground: #edeff0;
-    --card: #090c0d;
-    --card-foreground: #edeff0;
-    --popover: #07090b;
-    --popover-foreground: #edeff0;
-    --primary: #408fba;
-    --primary-foreground: #050607;
-    --secondary: #161b1f;
-    --secondary-foreground: #edeff0;
-    --muted: #131719;
-    --muted-foreground: #a8adb1;
-    --accent: #161b1f;
-    --accent-foreground: #edeff0;
-    --destructive: #9c443c;
-    --border: #1e2225;
-    --input: #171b1e;
-    --ring: #408fba;
-    --chart-1: #3987e5;
-    --chart-2: #d95926;
-  }
+.dark {
+  color-scheme: dark;
+  --bg: #0b0c0e;
+  --side: #0e0f12;
+  --card: #141518;
+  --line: rgb(255 255 255 / 0.08);
+  --fg: #ededf0;
+  --muted: #9ba1a9;
+  --accent: #3b8bff;
+  --accent-text: #6aa6ff;
+  --accent-soft: rgb(59 139 255 / 0.18);
+  --hover: rgb(255 255 255 / 0.04);
+  --press: rgb(255 255 255 / 0.07);
+  --up: #3ccf8a;
+  --up-soft: rgb(60 207 138 / 0.12);
+  --down: #ff7a6e;
+  --down-soft: rgb(255 122 110 / 0.12);
+  --map: #24272c;
+  --live: #34d27b;
+  --live-soft: rgb(52 210 123 / 0.12);
+  --scrim: rgb(0 0 0 / 0.55);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --pop: 0 20px 48px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.09);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-side: var(--side);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
   --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-up: var(--up);
+  --color-up-soft: var(--up-soft);
+  --color-down: var(--down);
+  --color-down-soft: var(--down-soft);
+  --color-map: var(--map);
+  --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
+  --color-scrim: var(--scrim);
+}
+
+@utility surface {
+  background-color: var(--card);
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--line);
+}
+
+@utility popup {
+  background-color: var(--card);
+  box-shadow: var(--pop);
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms;
+  &:hover:not(:disabled) {
+    background-image: linear-gradient(var(--hover), var(--hover));
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+@utility seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background-color: var(--press);
+  & > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding-inline: 10px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  & > button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & > button[aria-pressed='true'] {
+    background-color: var(--card);
+    color: var(--fg);
+    box-shadow:
+      var(--shadow),
+      0 0 0 1px var(--line);
+  }
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-bg font-sans text-sm text-fg antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }

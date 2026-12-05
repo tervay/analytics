@@ -1,12 +1,17 @@
-import { env } from 'cloudflare:test';
-import { describe, expect, it } from 'vitest';
+import { createScheduledController, env } from 'cloudflare:test';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import worker from '../src/worker';
 import { call, countEvents, pageview, send } from './helpers';
 
 const row = (id: string) =>
   env.DB.prepare('SELECT * FROM events WHERE id = ?')
     .bind(id)
     .first<Record<string, unknown>>();
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('ingest', () => {
   it('stores a pageview with derived context and no raw identifiers', async () => {
@@ -85,6 +90,57 @@ describe('ingest', () => {
       scroll: 40,
       lcp: 900,
     });
+  });
+
+  it('stores the title and lets engagement correct it', async () => {
+    const pv = pageview({ title: 'Previous page' });
+    await send(pv);
+    const engage = (title?: string) =>
+      send({
+        kind: 'engage',
+        site: 'recalc',
+        id: pv.id,
+        engagedMs: 10,
+        scroll: 0,
+        title,
+      });
+    await engage('Belt Calculator');
+    await engage();
+    expect(await row(pv.id)).toMatchObject({ title: 'Belt Calculator' });
+  });
+
+  it('keeps a visitor id for the calendar month only', async () => {
+    const visitorAt = async (iso: string) => {
+      vi.setSystemTime(new Date(iso));
+      const pv = pageview();
+      await send(pv, { ip: '198.51.100.50' });
+      return (await row(pv.id))?.visitor;
+    };
+    const first = await visitorAt('2026-12-03T10:00:00Z');
+    expect(await visitorAt('2026-12-28T10:00:00Z')).toBe(first);
+    expect(await visitorAt('2027-01-02T10:00:00Z')).not.toBe(first);
+  });
+
+  it('drops salts from past months', async () => {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT OR REPLACE INTO salts (month, salt) VALUES ('2026-11', 'a')",
+      ),
+      env.DB.prepare(
+        "INSERT OR REPLACE INTO salts (month, salt) VALUES ('2026-12', 'b')",
+      ),
+    ]);
+    await worker.scheduled(
+      createScheduledController({
+        scheduledTime: Date.parse('2026-12-01T00:15:00Z'),
+        cron: '15 0 * * *',
+      }),
+      env,
+    );
+    const { results } = await env.DB.prepare(
+      "SELECT month FROM salts WHERE month IN ('2026-11', '2026-12')",
+    ).all<{ month: string }>();
+    expect(results).toEqual([{ month: '2026-12' }]);
   });
 
   it('stores custom events with props', async () => {

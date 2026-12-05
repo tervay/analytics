@@ -23,9 +23,12 @@ beforeAll(async () => {
       .sign(privateKey);
 });
 
-const stats = (token?: string, query = 'site=recalc&days=7') =>
+const DAY = 86_400_000;
+const RANGE = `site=recalc&from=${DAY}&to=${8 * DAY}`;
+
+const stats = (token?: string, path = `summary?${RANGE}`) =>
   call(
-    new Request(`https://a.reca.lc/api/stats?${query}`, {
+    new Request(`https://a.reca.lc/api/${path}`, {
       headers: token ? { 'Cf-Access-Jwt-Assertion': token } : {},
     }),
   );
@@ -45,9 +48,26 @@ describe('dashboard auth', () => {
     expect(await res.json()).toHaveProperty('current.visitors', 0);
   });
 
-  it('validates the stats query', async () => {
-    const token = await sign('test-aud');
-    expect((await stats(token, 'site=nope&days=7')).status).toBe(400);
-    expect((await stats(token, 'site=recalc&days=8')).status).toBe(400);
+  it.each([
+    ['summary?site=nope&from=0&to=1', 400],
+    [`summary?site=recalc&from=${DAY}&to=${DAY}`, 400],
+    [`summary?site=recalc&from=0&to=${401 * DAY}`, 400],
+    [`summary?${RANGE}&filters=${encodeURIComponent('{')}`, 400],
+    [
+      `summary?${RANGE}&filters=${encodeURIComponent('[{"dim":"ip","op":"eq","value":"x"}]')}`,
+      400,
+    ],
+    [
+      `summary?${RANGE}&filters=${encodeURIComponent('[{"dim":"country","op":"eq","value":"US"}]')}`,
+      200,
+    ],
+    [`series?${RANGE}&unit=day&tz=60`, 200],
+    [`series?site=recalc&from=0&to=${60 * DAY}&unit=hour`, 400],
+    [`metrics?${RANGE}&dim=path&limit=501`, 400],
+    [`metrics?${RANGE}&dim=prop&search=x`, 200],
+    ['realtime?site=recalc', 200],
+    ['nope', 404],
+  ])('answers %s with %i', async (path, status) => {
+    expect((await stats(await sign('test-aud'), path)).status).toBe(status);
   });
 });

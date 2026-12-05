@@ -1,22 +1,28 @@
 export const DAY_MS = 86_400_000;
 const SESSION_GAP_MS = 30 * 60_000;
 
-export const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const utcMonth = (ms: number) => new Date(ms).toISOString().slice(0, 7);
 
-let cachedSalt: { day: string; salt: string } | undefined;
+let cachedSalt: { month: string; salt: string } | undefined;
 
-export async function dailySalt(db: D1Database, day: string): Promise<string> {
-  if (cachedSalt?.day === day) return cachedSalt.salt;
+export async function monthlySalt(
+  db: D1Database,
+  month: string,
+): Promise<string> {
+  if (cachedSalt?.month === month) return cachedSalt.salt;
   const salt = await db
     .prepare(
-      'INSERT INTO salts (day, salt) VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET salt = salt RETURNING salt',
+      'INSERT INTO salts (month, salt) VALUES (?1, ?2) ON CONFLICT (month) DO UPDATE SET salt = salt RETURNING salt',
     )
-    .bind(day, crypto.randomUUID())
+    .bind(month, crypto.randomUUID())
     .first<string>('salt');
-  if (!salt) throw new Error(`no salt for ${day}`);
-  cachedSalt = { day, salt };
+  if (!salt) throw new Error(`no salt for ${month}`);
+  cachedSalt = { month, salt };
   return salt;
 }
+
+export const dropExpiredSalts = (db: D1Database, now: number) =>
+  db.prepare('DELETE FROM salts WHERE month < ?').bind(utcMonth(now)).run();
 
 export async function visitorHash(...parts: string[]): Promise<string> {
   const data = new TextEncoder().encode(parts.join('\n'));

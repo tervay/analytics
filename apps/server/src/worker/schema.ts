@@ -12,6 +12,7 @@ export const payloadSchema = z.discriminatedUnion('kind', [
     id: z.uuid(),
     hostname: text(253),
     path: text(1000),
+    title: text(500).optional(),
     referrer: text(2000),
     utm: z.object({
       source: text(200).optional(),
@@ -33,6 +34,7 @@ export const payloadSchema = z.discriminatedUnion('kind', [
     id: z.uuid(),
     engagedMs: z.int().min(0).max(86_400_000),
     scroll: z.int().min(0).max(100),
+    title: text(500).optional(),
     vitals: z
       .object({
         lcp: metric,
