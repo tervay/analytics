@@ -1,0 +1,16 @@
+{
+  "include": ["vite.config.ts", "vitest.config.ts", "scripts"],
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "types": ["node"],
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "paths": { "@/*": ["./src/dashboard/*"] }
+  }
+}

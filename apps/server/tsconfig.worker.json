@@ -1,0 +1,14 @@
+{
+  "include": ["src/worker", "src/shared", "test", "worker-configuration.d.ts"],
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "types": ["@cloudflare/vitest-plugin/types", "vite/client"],
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true
+  }
+}

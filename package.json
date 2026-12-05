@@ -1,0 +1,17 @@
+{
+  "name": "analytics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "pnpm -r typecheck && pnpm format && pnpm lint && pnpm -r test --run && pnpm -F @tervay/analytics check:dist",
+    "format": "oxfmt --check",
+    "format:fix": "oxfmt",
+    "lint": "oxlint --deny-warnings"
+  },
+  "devDependencies": {
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "pnpm@12.8.1"
+}

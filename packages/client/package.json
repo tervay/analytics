@@ -1,0 +1,29 @@
+{
+  "name": "@tervay/analytics",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check:dist": "tsc -p tsconfig.build.json --outDir .dist-check && diff -r dist .dist-check && rm -rf .dist-check",
+    "test": "vitest",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "web-vitals": "6.2.3"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
