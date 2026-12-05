@@ -69,3 +69,5 @@ In `vite dev` mode, auth is bypassed. Production builds compile that check out.
 4. Zero Trust → Access → Applications → add a self-hosted app for `a.reca.lc` with an Allow policy for your email. Then add a second app for `a.reca.lc/api/e` with a **Bypass** policy for Everyone.
 5. Copy the team domain (`<team>.cloudflareaccess.com`) and the first app's Application Audience (AUD) tag into `vars` in `wrangler.jsonc`.
 6. `pnpm -F server run deploy`. This also attaches the `a.reca.lc` custom domain.
+
+After that, every push to `main` runs `pnpm check`, applies D1 migrations and deploys (`.github/workflows/deploy.yml`). It needs a `CLOUDFLARE_API_TOKEN` repository secret (the "Edit Cloudflare Workers" template plus Account → D1 → Edit) and a `CLOUDFLARE_ACCOUNT_ID` repository variable.
