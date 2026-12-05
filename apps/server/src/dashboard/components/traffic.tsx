@@ -118,7 +118,8 @@ function Chart({
   const max = niceMax(
     Math.max(...current, ...(compare ? previous : [])) * 1.08,
   );
-  const x = (i: number) => (n > 1 ? (i / (n - 1)) * 1000 : 500);
+  const slot = 1000 / n;
+  const x = (i: number) => (i + 0.5) * slot;
   const y = (v: number) => HEIGHT - (v / max) * HEIGHT;
   const line = (values: number[]) =>
     values
@@ -138,10 +139,7 @@ function Chart({
     setHover(
       Math.max(
         0,
-        Math.min(
-          n - 1,
-          Math.round(((e.clientX - rect.left) / rect.width) * (n - 1)),
-        ),
+        Math.min(n - 1, Math.floor(((e.clientX - rect.left) / rect.width) * n)),
       ),
     );
   };
@@ -179,16 +177,17 @@ function Chart({
         preserveAspectRatio="none"
         className="absolute inset-0 size-full overflow-visible"
       >
-        <defs>
-          <linearGradient id="traffic-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--accent)" stopOpacity="0.22" />
-            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d={`${line(current)} L${x(n - 1)},${HEIGHT} L${x(0)},${HEIGHT} Z`}
-          fill="url(#traffic-fill)"
-        />
+        {current.map((v, i) => (
+          <rect
+            key={i}
+            x={x(i) - slot * 0.35}
+            y={y(v)}
+            width={slot * 0.7}
+            height={HEIGHT - y(v)}
+            fill="var(--accent)"
+            fillOpacity={hover === null || hover === i ? 1 : 0.45}
+          />
+        ))}
         {compare && (
           <path
             d={line(previous)}
@@ -200,30 +199,9 @@ function Chart({
             vectorEffect="non-scaling-stroke"
           />
         )}
-        <path
-          d={line(current)}
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
       </svg>
       {tip?.point && (
         <>
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 w-px bg-muted/35"
-            style={{ left: `${tip.left}%` }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -mt-1.25 -ml-1.25 size-2.5 rounded-full bg-card shadow-[0_0_0_2px_var(--accent)]"
-            style={{
-              left: `${tip.left}%`,
-              top: `${(y(current[tip.i] ?? 0) / HEIGHT) * 100}%`,
-            }}
-          />
           <div
             className="popup pointer-events-none absolute top-2 z-10 flex min-w-49 flex-col gap-1.5 rounded-xl px-3 py-2.5 text-[13px]"
             style={
