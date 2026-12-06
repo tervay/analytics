@@ -21,6 +21,7 @@
   --up-soft: rgb(16 163 90 / 0.11);
   --down: #b8322a;
   --down-soft: rgb(220 60 50 / 0.1);
+  --warn: #fab219;
   --map: #e7e9ec;
   --live: #12a150;
   --live-soft: rgb(18 161 80 / 0.1);
@@ -46,6 +47,7 @@
   --up-soft: rgb(60 207 138 / 0.12);
   --down: #ff7a6e;
   --down-soft: rgb(255 122 110 / 0.12);
+  --warn: #fab219;
   --map: #24272c;
   --live: #34d27b;
   --live-soft: rgb(52 210 123 / 0.12);
@@ -71,6 +73,7 @@
   --color-up-soft: var(--up-soft);
   --color-down: var(--down);
   --color-down-soft: var(--down-soft);
+  --color-warn: var(--warn);
   --color-map: var(--map);
   --color-live: var(--live);
   --color-live-soft: var(--live-soft);

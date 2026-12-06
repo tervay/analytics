@@ -8,7 +8,7 @@ import { useMetrics, useSummary } from '../api';
 import { DIM_LABELS, display, type Tab } from '../dims';
 import { integer, percent, ratio } from '../format';
 
-const ROWS = 8;
+const ROWS = 30;
 
 const metricOf = (tab: Tab) =>
   tab.dim === 'event' || tab.dim === 'prop' ? 'events' : 'visitors';
@@ -199,21 +199,23 @@ function Panel({
   const total = useSummary(scope).data?.current[metricOf(tab)] ?? 0;
   return (
     <>
-      <div
-        className={`flex min-h-74 flex-1 flex-col px-2.5 py-2 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
-      >
-        {!data ? (
-          Array.from({ length: 5 }, (_, i) => (
-            <div
-              key={i}
-              className="m-1 h-7 animate-pulse rounded-md bg-press"
-            />
-          ))
-        ) : data.length === 0 ? (
-          <p className="m-auto text-muted">No data for this period</p>
-        ) : (
-          <Rows rows={data} tab={tab} total={total} onFilter={onFilter} />
-        )}
+      <div className="relative flex min-h-74 flex-1 flex-col">
+        <div
+          className={`absolute inset-0 flex flex-col overflow-y-auto px-2.5 py-2 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
+        >
+          {!data ? (
+            Array.from({ length: 5 }, (_, i) => (
+              <div
+                key={i}
+                className="m-1 h-7 animate-pulse rounded-md bg-press"
+              />
+            ))
+          ) : data.length === 0 ? (
+            <p className="m-auto text-muted">No data for this period</p>
+          ) : (
+            <Rows rows={data} tab={tab} total={total} onFilter={onFilter} />
+          )}
+        </div>
       </div>
       <div className="px-2.5 pb-2.5">
         <ViewAll scope={scope} tab={tab} total={total} onFilter={onFilter} />

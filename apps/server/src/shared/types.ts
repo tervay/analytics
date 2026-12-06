@@ -11,6 +11,7 @@ export const DIMS = [
   'utm_campaign',
   'utm_term',
   'utm_content',
+  'continent',
   'country',
   'region',
   'city',
@@ -18,11 +19,34 @@ export const DIMS = [
   'os',
   'device',
   'screen',
+  'viewport',
   'language',
+  'color_scheme',
+  'connection',
+  'touch',
   'event',
   'prop',
 ] as const;
 export type Dim = (typeof DIMS)[number];
+
+export type VitalDim = Exclude<Dim, 'event' | 'prop'>;
+
+export const VITALS = ['lcp', 'inp', 'cls', 'fcp', 'ttfb'] as const;
+export type Vital = (typeof VITALS)[number];
+
+export const THRESHOLDS: Record<Vital, [good: number, poor: number]> = {
+  lcp: [2500, 4000],
+  inp: [200, 500],
+  cls: [0.1, 0.25],
+  fcp: [1800, 3000],
+  ttfb: [800, 1800],
+};
+
+export type VitalStat = { n: number; p75: number; good: number; poor: number };
+
+export type VitalRow = { value: string; samples: number } & Partial<
+  Record<Vital, VitalStat>
+>;
 
 export const OPS = ['eq', 'neq', 'c', 'nc'] as const;
 export type Op = (typeof OPS)[number];

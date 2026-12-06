@@ -35,7 +35,8 @@ export const PRESETS = {
 } as const;
 export type Preset = keyof typeof PRESETS;
 
-export type View = 'overview' | 'realtime';
+const VIEWS = ['overview', 'vitals', 'realtime'] as const;
+export type View = (typeof VIEWS)[number];
 
 export type State = {
   site: string;
@@ -64,9 +65,10 @@ const parse = (search: string): State => {
   const params = new URLSearchParams(search);
   const site = params.get('site');
   const unit = params.get('unit');
+  const view = params.get('view');
   return {
     site: site && SITES.has(site) ? site : (SITE_IDS[0] ?? ''),
-    view: params.get('view') === 'realtime' ? 'realtime' : 'overview',
+    view: isOneOf(VIEWS, view) ? view : 'overview',
     range: params.get('range') ?? DEFAULT_RANGE,
     unit: isOneOf(UNITS, unit) ? unit : null,
     compare: params.get('compare') !== '0',
@@ -210,6 +212,14 @@ export const unitAllowed = (unit: Unit, from: number, to: number) =>
     : unit === 'month'
       ? to - from >= 60 * DAY_MS
       : true;
+
+export const withFilter = (filters: Filter[], filter: Filter) =>
+  filters.some(
+    (f) =>
+      f.dim === filter.dim && f.op === filter.op && f.value === filter.value,
+  )
+    ? filters
+    : [...filters, filter];
 
 export const scopeOf = (state: State, now: number): Scope => ({
   site: state.site,

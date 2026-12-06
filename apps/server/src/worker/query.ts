@@ -1,15 +1,21 @@
-import type {
-  Activity,
-  Dim,
-  Filter,
-  MetricRow,
-  Metrics,
-  Point,
-  Realtime,
-  Scope,
-  Series,
-  Summary,
-  Unit,
+import {
+  type Activity,
+  type Dim,
+  type Filter,
+  type MetricRow,
+  type Metrics,
+  type Point,
+  type Realtime,
+  type Scope,
+  type Series,
+  type Summary,
+  THRESHOLDS,
+  type Unit,
+  type Vital,
+  type VitalDim,
+  type VitalRow,
+  VITALS,
+  type VitalStat,
 } from '../shared/types';
 
 type Bind = (value: unknown) => string;
@@ -86,6 +92,7 @@ const COLUMNS: Record<Exclude<Dim, 'prop'>, string> = {
   utm_campaign: 'utm_campaign',
   utm_term: 'utm_term',
   utm_content: 'utm_content',
+  continent: 'continent',
   country: 'country',
   region: "country || '/' || region",
   city: "country || '/' || city",
@@ -93,12 +100,27 @@ const COLUMNS: Record<Exclude<Dim, 'prop'>, string> = {
   os: 'os',
   device: 'device',
   screen: 'screen',
+  viewport: `CASE
+  WHEN viewport IS NULL OR viewport = 0 THEN NULL
+  WHEN viewport < 640 THEN '< 640px'
+  WHEN viewport < 1024 THEN '640–1023px'
+  WHEN viewport < 1440 THEN '1024–1439px'
+  ELSE '≥ 1440px'
+END`,
   language: 'language',
+  color_scheme: 'color_scheme',
+  connection: 'connection',
+  touch: "CASE touch WHEN 1 THEN 'Touch' WHEN 0 THEN 'No touch' END",
   event: "CASE WHEN kind = 'event' THEN name END",
 };
 
 const SESSION_DIMS = new Set<Dim>(['event', 'prop']);
 const JOINED_DIMS = new Set<Dim>(['entry', 'exit', 'channel']);
+
+const needsJoin = (scope: Scope, dim?: Dim) =>
+  [dim, ...scope.filters.map((f) => f.dim)].some(
+    (d) => d && JOINED_DIMS.has(d),
+  );
 
 const source = (dim: Dim, table: string) =>
   dim === 'prop'
@@ -263,12 +285,9 @@ export async function metrics(
 ): Promise<MetricRow[]> {
   const { expr, from } = source(dim, 'y');
   const order = SESSION_DIMS.has(dim) ? 'events' : 'visitors';
-  const join = [dim, ...scope.filters.map((f) => f.dim)].some((d) =>
-    JOINED_DIMS.has(d),
-  );
   const { results } = await statement(
     db,
-    (bind) => `${scoped(scope, bind, join)}
+    (bind) => `${scoped(scope, bind, needsJoin(scope, dim))}
     SELECT ${expr} AS value, ${COUNTS}
     FROM ${from}
     WHERE ${expr} IS NOT NULL${search ? ` AND ${like(expr, search, bind)}` : ''}
@@ -277,6 +296,50 @@ export async function metrics(
     LIMIT ${bind(limit)}`,
   ).all<MetricRow>();
   return results;
+}
+
+const unpivot = (vital: Vital) => {
+  const [good, poor] = THRESHOLDS[vital];
+  return `SELECT value, '${vital}' AS vital, ${vital} AS v, ${vital} <= ${good} AS good, ${vital} > ${poor} AS poor
+    FROM pv WHERE ${vital} IS NOT NULL AND value IN (SELECT value FROM top)`;
+};
+
+export async function vitals(
+  db: D1Database,
+  scope: Scope,
+  limit: number,
+  dim?: VitalDim,
+): Promise<VitalRow[]> {
+  const expr = dim ? COLUMNS[dim] : "''";
+  const { results } = await statement(
+    db,
+    (bind) => `${scoped(scope, bind, needsJoin(scope, dim))},
+    pv AS (
+      SELECT ${expr} AS value, ${VITALS.join(', ')} FROM y
+      WHERE kind = 'pageview' AND ${expr} IS NOT NULL AND COALESCE(${VITALS.join(', ')}) IS NOT NULL
+    ),
+    top AS (SELECT value, COUNT(*) AS samples FROM pv GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT ${bind(limit)}),
+    r AS (
+      SELECT value, vital, v,
+        ROW_NUMBER() OVER (g ORDER BY v) AS i,
+        COUNT(*) OVER g AS n,
+        SUM(good) OVER g AS good,
+        SUM(poor) OVER g AS poor
+      FROM (${VITALS.map(unpivot).join(' UNION ALL ')})
+      WINDOW g AS (PARTITION BY value, vital)
+    )
+    SELECT value, samples, vital, n, v AS p75, good, poor
+    FROM r JOIN top USING (value)
+    WHERE i = (3 * n + 3) / 4
+    ORDER BY samples DESC, value`,
+  ).all<{ value: string; samples: number; vital: Vital } & VitalStat>();
+  const rows = new Map<string, VitalRow>();
+  for (const { value, samples, vital, ...stat } of results) {
+    const row = rows.get(value) ?? { value, samples };
+    row[vital] = stat;
+    rows.set(value, row);
+  }
+  return [...rows.values()];
 }
 
 const REALTIME_MINUTES = 30;

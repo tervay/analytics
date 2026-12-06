@@ -4,7 +4,7 @@ import { SITES } from '../shared/sites';
 import { DIMS, OPS, UNITS } from '../shared/types';
 import { authorized } from './auth';
 import { ingest } from './ingest';
-import { buckets, metrics, realtime, series, summary } from './query';
+import { buckets, metrics, realtime, series, summary, vitals } from './query';
 import { dropExpiredSalts } from './visitor';
 
 const MAX_RANGE_MS = 400 * 86_400_000;
@@ -107,6 +107,17 @@ const API: Record<string, Route> = {
         })
         .refine(validRange),
       (q, db) => metrics(db, q, q.dim, q.limit, q.search),
+    ),
+  ),
+  '/api/vitals': cached(
+    handle(
+      scope
+        .extend({
+          dim: z.enum(DIMS).exclude(['event', 'prop']).optional(),
+          limit: z.coerce.number().int().min(1).max(500).default(10),
+        })
+        .refine(validRange),
+      (q, db) => vitals(db, q, q.limit, q.dim),
     ),
   ),
   '/api/realtime': handle(z.object({ site }), (q, db) =>

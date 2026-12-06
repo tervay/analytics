@@ -17,6 +17,7 @@ import {
   type State,
   unitAllowed,
   useNow,
+  withFilter,
 } from '../state';
 
 const CARDS: { label: string; tabs: Tab[] }[] = [
@@ -44,14 +45,18 @@ const CARDS: { label: string; tabs: Tab[] }[] = [
       { dim: 'browser', label: 'Browsers' },
       { dim: 'os', label: 'OS' },
       { dim: 'device', label: 'Devices' },
+      { dim: 'viewport', label: 'Viewports' },
+      { dim: 'screen', label: 'Screens' },
     ],
   },
   {
     label: 'Environment',
     tabs: [
       { dim: 'language', label: 'Languages' },
-      { dim: 'screen', label: 'Screens' },
       { dim: 'hostname', label: 'Hostnames' },
+      { dim: 'color_scheme', label: 'Color scheme' },
+      { dim: 'connection', label: 'Connection' },
+      { dim: 'touch', label: 'Touch' },
     ],
   },
   {
@@ -71,6 +76,7 @@ const LOCATION: Tab[] = [
   { dim: 'country', label: 'Countries' },
   { dim: 'region', label: 'Regions' },
   { dim: 'city', label: 'Cities' },
+  { dim: 'continent', label: 'Continents' },
 ];
 
 export function Overview({
@@ -88,11 +94,8 @@ export function Overview({
       : defaultUnit(scope.from, scope.to);
   const live = useRealtime(state.site).data?.active;
   const addFilter = (filter: Filter) => {
-    const exists = state.filters.some(
-      (f) =>
-        f.dim === filter.dim && f.op === filter.op && f.value === filter.value,
-    );
-    if (!exists) update({ filters: [...state.filters, filter] });
+    const filters = withFilter(state.filters, filter);
+    if (filters !== state.filters) update({ filters });
   };
   const card = (label: string, tabs: Tab[]) => (
     <section key={label} className="surface flex min-w-0 flex-col rounded-xl">

@@ -2,6 +2,7 @@ import { Sidebar } from './components/sidebar';
 import { useAppState } from './state';
 import { Overview } from './views/overview';
 import { RealtimeView } from './views/realtime';
+import { VitalsView } from './views/vitals';
 
 export function App() {
   const [state, update] = useAppState();
@@ -12,6 +13,8 @@ export function App() {
         <div className="mx-auto flex max-w-7xl flex-col gap-5">
           {state.view === 'realtime' ? (
             <RealtimeView site={state.site} />
+          ) : state.view === 'vitals' ? (
+            <VitalsView state={state} update={update} />
           ) : (
             <Overview state={state} update={update} />
           )}

@@ -4,6 +4,7 @@ import {
   ChartNoAxesColumn,
   Check,
   ChevronsUpDown,
+  Gauge,
   LayoutDashboard,
   Monitor,
   Moon,
@@ -18,6 +19,7 @@ import { LiveDot } from './live-dot';
 
 const NAV: { view: View; label: string; icon: typeof Activity }[] = [
   { view: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { view: 'vitals', label: 'Vitals', icon: Gauge },
   { view: 'realtime', label: 'Realtime', icon: Activity },
 ];
 

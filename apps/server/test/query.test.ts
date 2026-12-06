@@ -9,6 +9,7 @@ import {
   realtime,
   series,
   summary,
+  vitals,
 } from '../src/worker/query';
 
 const at = (iso: string) => Date.parse(`2026-${iso}Z`);
@@ -219,6 +220,20 @@ describe('metrics', () => {
     expect(await values(dim)).toEqual(expected);
   });
 
+  it('buckets viewports and labels touch', async () => {
+    await env.DB.exec(
+      "UPDATE events SET viewport = IIF(visitor = 'b', 400, 1200), touch = visitor = 'b' WHERE kind = 'pageview'",
+    );
+    expect(await values('viewport')).toEqual([
+      ['1024–1439px', 2],
+      ['< 640px', 1],
+    ]);
+    expect(await values('touch')).toEqual([
+      ['No touch', 2],
+      ['Touch', 1],
+    ]);
+  });
+
   it('searches and limits', async () => {
     expect(await values('path', 'FLY')).toEqual([['/flywheel', 1]]);
     expect(await metrics(env.DB, scope(), 'path', 1)).toHaveLength(1);
@@ -242,6 +257,40 @@ describe('metrics', () => {
       10,
     );
     expect(rows.map((r) => r.value)).toEqual(['/belt']);
+  });
+});
+
+describe('vitals', () => {
+  beforeEach(async () => {
+    await env.DB.exec(
+      "UPDATE events SET lcp = CASE WHEN visitor = 'a' AND path = '/' THEN 1000 WHEN visitor = 'a' AND path = '/belt' THEN 3000 WHEN visitor = 'b' THEN 5000 WHEN path = '/flywheel' THEN 2000 END, inp = IIF(visitor = 'b', 100, NULL) WHERE kind = 'pageview'",
+    );
+  });
+
+  it('reports p75 and ratings across the scope', async () => {
+    expect(await vitals(env.DB, scope(), 10)).toEqual([
+      {
+        value: '',
+        samples: 4,
+        lcp: { n: 4, p75: 3000, good: 2, poor: 1 },
+        inp: { n: 1, p75: 100, good: 1, poor: 0 },
+      },
+    ]);
+  });
+
+  it('groups by dimension and applies filters', async () => {
+    const byPath = await vitals(env.DB, scope(), 10, 'path');
+    expect(byPath.map((r) => [r.value, r.samples, r.lcp?.p75])).toEqual([
+      ['/belt', 2, 5000],
+      ['/', 1, 1000],
+      ['/flywheel', 1, 2000],
+    ]);
+    const filtered = await vitals(
+      env.DB,
+      scope([{ dim: 'country', op: 'eq', value: 'DE' }]),
+      10,
+    );
+    expect(filtered[0]?.lcp?.p75).toBe(5000);
   });
 });
 

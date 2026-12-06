@@ -8,6 +8,8 @@ import type {
   Series,
   Summary,
   Unit,
+  VitalDim,
+  VitalRow,
 } from '../shared/types';
 
 const TZ = -new Date().getTimezoneOffset();
@@ -66,6 +68,15 @@ export const useMetrics = (
       query?.queryKey[2] === dim && query.queryKey[4] === search
         ? previous
         : undefined,
+  });
+
+export const useVitals = (scope: Scope, limit: number, dim?: VitalDim) =>
+  useQuery({
+    queryKey: ['vitals', scope, limit, dim],
+    queryFn: () =>
+      get<VitalRow[]>('vitals', { ...scopeParams(scope), limit, dim }),
+    placeholderData: (previous, query) =>
+      query?.queryKey[3] === dim ? previous : undefined,
   });
 
 export const useRealtime = (site: string) =>
