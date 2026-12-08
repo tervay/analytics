@@ -22,11 +22,14 @@ type Events = {
 };
 
 const endpoint = 'https://a.example.com/api/e';
+let transport: ReturnType<typeof vi.fn<typeof fetch>>;
 let beacon: ReturnType<typeof vi.fn<(url: string, body: string) => boolean>>;
 let analytics: ReturnType<typeof createAnalytics<Events>> | undefined;
 
 const sent = (): Payload[] =>
-  beacon.mock.calls.map(([, body]) => JSON.parse(body) as Payload);
+  transport.mock.calls.map(
+    ([, init]) => JSON.parse(String(init?.body)) as Payload,
+  );
 
 const setVisibility = (state: DocumentVisibilityState) => {
   Object.defineProperty(document, 'visibilityState', {
@@ -42,6 +45,8 @@ const start = (enabled = true) => {
 };
 
 beforeEach(() => {
+  transport = vi.fn<typeof fetch>(() => Promise.resolve(new Response()));
+  vi.stubGlobal('fetch', transport);
   beacon = vi.fn<(url: string, body: string) => boolean>(() => true);
   Object.defineProperty(navigator, 'sendBeacon', {
     configurable: true,
@@ -56,6 +61,30 @@ afterEach(() => {
   analytics = undefined;
 });
 
+describe('transport', () => {
+  it('sends every payload with keepalive fetch and never sendBeacon', () => {
+    start().track('ping');
+    history.pushState(null, '', '/next');
+    setVisibility('hidden');
+    expect(sent().map((p) => p.kind)).toEqual([
+      'pageview',
+      'event',
+      'engage',
+      'pageview',
+      'engage',
+    ]);
+    for (const [url, init] of transport.mock.calls) {
+      expect(url).toBe(endpoint);
+      expect(init).toEqual({
+        method: 'POST',
+        body: expect.any(String),
+        keepalive: true,
+      });
+    }
+    expect(beacon).not.toHaveBeenCalled();
+  });
+});
+
 describe('pageviews', () => {
   it('sends the initial pageview without the query string', () => {
     start();
@@ -68,7 +97,7 @@ describe('pageviews', () => {
       utm: { source: 'news' },
     });
     expect(JSON.stringify(pv)).not.toContain('secret');
-    expect(beacon.mock.calls[0]?.[0]).toBe(endpoint);
+    expect(transport.mock.calls[0]?.[0]).toBe(endpoint);
   });
 
   it('sends a pageview and flushes engagement on SPA navigation', () => {
@@ -133,7 +162,7 @@ describe('engagement', () => {
     vi.useFakeTimers();
     start();
     setVisibility('hidden');
-    beacon.mockClear();
+    transport.mockClear();
     setVisibility('visible');
     setVisibility('hidden');
     vi.useRealTimers();

@@ -16,8 +16,6 @@ export function createAnalytics({ site, endpoint, enabled = true, }) {
     }
     const send = (payload) => {
         const body = JSON.stringify(payload);
-        if (navigator.sendBeacon?.(endpoint, body))
-            return;
         void fetch(endpoint, { method: 'POST', body, keepalive: true }).catch(() => { });
     };
     let page = { id: '', path: '', engaged: 0, scroll: 0, sentScroll: 0 };

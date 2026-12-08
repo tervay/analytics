@@ -99,7 +99,19 @@ export const recordSession = (
       pageview.utm_medium ?? null,
     );
 
+const ORIGINS = new Set([...SITES.values()].flat());
+
 export async function ingest(request: Request, env: Env): Promise<Response> {
+  const response = await record(request, env);
+  const origin = request.headers.get('Origin') ?? '';
+  if (ORIGINS.has(hostnameOf(origin))) {
+    response.headers.set('Access-Control-Allow-Origin', origin);
+    response.headers.set('Vary', 'Origin');
+  }
+  return response;
+}
+
+async function record(request: Request, env: Env): Promise<Response> {
   if (Number(request.headers.get('Content-Length')) > MAX_BODY) {
     return status(413);
   }

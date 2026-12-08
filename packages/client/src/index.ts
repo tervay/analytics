@@ -87,7 +87,6 @@ export function createAnalytics<E extends EventMap>({
 
   const send = (payload: Payload) => {
     const body = JSON.stringify(payload);
-    if (navigator.sendBeacon?.(endpoint, body)) return;
     void fetch(endpoint, { method: 'POST', body, keepalive: true }).catch(
       () => {},
     );

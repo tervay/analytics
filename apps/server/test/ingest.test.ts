@@ -208,6 +208,15 @@ describe('ingest', () => {
     expect(await countEvents()).toBe(0);
   });
 
+  it('allows CORS only for site origins', async () => {
+    const ok = await send(pageview());
+    expect(ok.headers.get('Access-Control-Allow-Origin')).toBe(
+      'https://reca.lc',
+    );
+    const foreign = await send(pageview(), { origin: 'https://evil.example' });
+    expect(foreign.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
   it('rejects non-POST requests', async () => {
     const res = await call(new Request('https://a.reca.lc/api/e'));
     expect(res.status).toBe(405);
