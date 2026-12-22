@@ -7,6 +7,8 @@ import { ingest } from './ingest';
 import { buckets, metrics, realtime, series, summary, vitals } from './query';
 import { dropExpiredSalts } from './visitor';
 
+export { ServerEvents } from './server-events';
+
 const MAX_RANGE_MS = 400 * 86_400_000;
 const MAX_BUCKETS = 1000;
 

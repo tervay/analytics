@@ -24,7 +24,7 @@ const hostnameOf = (url: string) => {
   }
 };
 
-const stripQuery = (path: string) => path.split(/[?#]/, 1)[0] ?? '';
+export const stripQuery = (path: string) => path.split(/[?#]/, 1)[0] ?? '';
 
 const parseReferrer = (raw: string) => {
   try {
@@ -67,7 +67,7 @@ const engage = (db: D1Database, payload: EngagePayload, now: number) =>
     )
     .run();
 
-const insert = (db: D1Database, row: Record<string, unknown>) => {
+export const insert = (db: D1Database, row: Record<string, unknown>) => {
   const columns = Object.keys(row);
   return db
     .prepare(

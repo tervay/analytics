@@ -32,6 +32,24 @@ Pageviews, page titles, SPA navigation, outbound clicks, engaged time, scroll de
 
 To add a site, add its id and allowed hostnames to `apps/server/src/shared/sites.ts`.
 
+## Server events
+
+Other Workers on the account can record events without a browser, through a service binding to the `ServerEvents` entrypoint of the `analytics` Worker:
+
+```ts
+await env.ANALYTICS.track({
+  site: 'recalc-mcp',
+  name: 'tool-call',
+  path: '/api/mcp',
+  props: { tool: 'belt_centers', ok: true },
+  ip: request.headers.get('CF-Connecting-IP') ?? '',
+  ua: request.headers.get('User-Agent') ?? '',
+  geo: { country: request.cf?.country },
+});
+```
+
+The site must be listed in `SERVER_SITES` (with no hostnames in `SITES`, so browsers cannot write to it). The IP and User-Agent are hashed into the visitor id exactly as for browser events and never stored. There is no bot filter or rate limit on this path; the calling Worker owns both.
+
 ## Privacy model
 
 - No cookies or device storage. No IP, full user agent, or persistent identifier is ever stored.

@@ -186,6 +186,7 @@ describe('ingest', () => {
     ['foreign origin', pageview(), { origin: 'https://evil.example' }, 403],
     ['missing origin', pageview(), { origin: '' }, 403],
     ['unknown site', pageview({ site: 'nope' }), {}, 400],
+    ['server-only site', pageview({ site: 'recalc-mcp' }), {}, 403],
     ['bad payload', { kind: 'pageview' }, {}, 400],
     ['malformed json', null, { body: '{' }, 400],
     ['oversized body', null, { body: 'x'.repeat(5000) }, 413],
